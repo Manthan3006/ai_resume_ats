@@ -9,12 +9,33 @@
     "client": "cd client && npm run dev",
     "build": "cd client && npm run build",
     "start": "cd server && npm start",
-    "install-all": "npm install && cd server && npm install && cd ../client && npm install"
+    "install-all": "npm install && cd server && npm install && cd ../client && npm install",
+    "render-build": "echo 'Starting Render build...' && npm run install-all && echo 'Dependencies installed, building client...' && npm run build && echo 'Build completed!'",
+    "render-start": "NODE_ENV=production npm start",
+    "postinstall": "cd server && npm install && cd ../client && npm install"
   },
   "keywords": ["resume", "ats", "ai", "optimization"],
   "author": "AI Resume Builder Team",
   "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "multer": "^1.4.5-lts.1",
+    "pdf-parse": "^1.1.1",
+    "mammoth": "^1.6.0",
+    "@google/generative-ai": "^0.2.1",
+    "axios": "^1.6.2",
+    "dotenv": "^16.3.1",
+    "uuid": "^9.0.1",
+    "officegen": "^0.6.5",
+    "html-pdf": "^3.0.1"
+  },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "nodemon": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
   }
 }

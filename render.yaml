@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: ai-resume-builder
+    env: node
+    plan: free
+    buildCommand: npm run render-build
+    startCommand: npm run render-start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ATS_API_KEY
+        sync: false
+      - key: ATS_APP_ID
+        sync: false
+      - key: ATS_API_URL
+        value: https://unify.apideck.com/ats
