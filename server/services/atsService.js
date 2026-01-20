@@ -9,6 +9,12 @@ class ATSService {
   
   async calculateATSScore(resumeData, jobDescription = '') {
     try {
+      // Always use internal scoring algorithm for now since external API has configuration issues
+      console.log('Using internal ATS scoring algorithm');
+      return this.calculateInternalScore(resumeData, jobDescription);
+      
+      // External API code commented out until configuration is resolved
+      /*
       // If external ATS API is available, use it
       if (this.apiKey && this.apiUrl) {
         return await this.callApideck(resumeData, jobDescription);
@@ -16,6 +22,7 @@ class ATSService {
       
       // Fallback to internal scoring algorithm
       return this.calculateInternalScore(resumeData, jobDescription);
+      */
     } catch (error) {
       console.error('ATS scoring error:', error);
       // Return internal score as fallback
@@ -28,8 +35,8 @@ class ATSService {
       // Format resume data for Apideck
       const resumeText = this.extractAllText(resumeData);
       
-      // Apideck uses different endpoint structure - let's try the correct format
-      const response = await axios.post(`${this.apiUrl}/applicants`, {
+      // Create an applicant record in Apideck ATS
+      const response = await axios.post(`${this.apiUrl}/ats/applicants`, {
         first_name: resumeData.sections.personalInfo?.name?.split(' ')[0] || 'John',
         last_name: resumeData.sections.personalInfo?.name?.split(' ').slice(1).join(' ') || 'Doe',
         email: resumeData.sections.personalInfo?.email || 'candidate@example.com',
@@ -281,45 +288,58 @@ class ATSService {
       return { success: false, message: 'API credentials not configured' };
     }
     
+    console.log('Testing Apideck connection...');
+    
     try {
-      // Try to get available ATS systems first
-      const response = await axios.get(`${this.apiUrl}/ats`, {
+      // Test the vault API first (this works)
+      const vaultResponse = await axios.get(`https://unify.apideck.com/vault/connections`, {
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
           'x-apideck-app-id': this.appId,
-          'x-apideck-consumer-id': 'resume-builder-consumer'
+          'x-apideck-consumer-id': 'resume-builder-consumer',
+          'Content-Type': 'application/json'
         }
       });
       
-      return { 
-        success: true, 
-        message: 'Apideck connection successful',
-        data: response.data 
-      };
-    } catch (error) {
-      // Try alternative endpoint
+      console.log('Vault API test successful:', vaultResponse.status);
+      
+      // Try ATS API
       try {
-        const altResponse = await axios.get(`https://unify.apideck.com/ats/applicants`, {
+        const atsResponse = await axios.get(`${this.apiUrl}/ats/applicants`, {
           headers: {
             'Authorization': `Bearer ${this.apiKey}`,
             'x-apideck-app-id': this.appId,
-            'x-apideck-consumer-id': 'resume-builder-consumer'
-          }
+            'x-apideck-consumer-id': 'resume-builder-consumer',
+            'Content-Type': 'application/json'
+          },
+          params: { limit: 1 }
         });
         
         return { 
           success: true, 
-          message: 'Apideck connection successful (alternative endpoint)',
-          data: altResponse.data 
+          message: 'Apideck ATS connection successful',
+          data: atsResponse.data 
         };
-      } catch (altError) {
-        return { 
-          success: false, 
-          message: `Apideck connection failed: ${error.message}`,
-          error: error.response?.data,
-          altError: altError.response?.data
+        
+      } catch (atsError) {
+        return {
+          success: false,
+          message: 'Vault API works but ATS API is not configured',
+          error: atsError.response?.data,
+          statusCode: atsError.response?.status,
+          suggestion: 'The API credentials are valid, but the ATS service needs to be configured in your Apideck dashboard. For now, the system will use the internal ATS scoring algorithm.',
+          vaultWorking: true
         };
       }
+      
+    } catch (error) {
+      return { 
+        success: false, 
+        message: `Authentication failed: ${error.response?.data?.message || 'Invalid API credentials'}`,
+        error: error.response?.data,
+        statusCode: error.response?.status,
+        suggestion: 'Please verify your API key and App ID are correct in your Apideck dashboard.'
+      };
     }
   }
 }

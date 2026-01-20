@@ -7,7 +7,15 @@ export default defineConfig({
     port: 3001,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8888',
+        changeOrigin: true
+      },
+      '/output': {
+        target: 'http://localhost:8888',
+        changeOrigin: true
+      },
+      '/uploads': {
+        target: 'http://localhost:8888',
         changeOrigin: true
       }
     }

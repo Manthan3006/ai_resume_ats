@@ -7,10 +7,36 @@ class EnhanceService {
     this.initializeAI();
   }
   
-  initializeAI() {
+  async initializeAI() {
     if (process.env.GEMINI_API_KEY) {
-      this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-      this.model = this.genAI.getGenerativeModel({ model: "gemini-pro" });
+      try {
+        this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+        
+        // Try different model names in order of preference
+        const modelNames = ['gemini-1.5-pro', 'gemini-1.5-flash', 'gemini-pro'];
+        
+        for (const modelName of modelNames) {
+          try {
+            this.model = this.genAI.getGenerativeModel({ model: modelName });
+            // Test the model with a simple request
+            await this.model.generateContent('Test');
+            console.log(`Successfully initialized Gemini model: ${modelName}`);
+            break;
+          } catch (error) {
+            console.log(`Model ${modelName} not available:`, error.message);
+            this.model = null;
+          }
+        }
+        
+        if (!this.model) {
+          console.log('No Gemini models available, using rule-based enhancement');
+        }
+      } catch (error) {
+        console.error('Failed to initialize Gemini AI:', error.message);
+        this.model = null;
+      }
+    } else {
+      console.log('No Gemini API key provided, using rule-based enhancement');
     }
   }
   

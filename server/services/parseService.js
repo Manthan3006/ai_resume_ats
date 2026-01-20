@@ -6,6 +6,8 @@ const mammoth = require('mammoth');
 class ParseService {
   async parseResumeFile(filePath, mimetype) {
     try {
+      console.log('Parsing resume file:', filePath, 'with mimetype:', mimetype);
+      
       let extractedText = '';
       
       if (mimetype === 'application/pdf') {
@@ -13,24 +15,49 @@ class ParseService {
       } else if (mimetype.includes('word')) {
         extractedText = await this.parseWord(filePath);
       } else {
-        throw new Error('Unsupported file type');
+        throw new Error(`Unsupported file type: ${mimetype}`);
       }
+      
+      console.log('Successfully extracted text, length:', extractedText.length);
       
       return this.extractResumeData(extractedText);
     } catch (error) {
-      console.error('Parse service error:', error);
+      console.error('Parse service error:', error.message);
+      console.error('Stack trace:', error.stack);
       throw error;
     }
   }
   
   async parsePDF(filePath) {
-    const dataBuffer = fs.readFileSync(filePath);
+    // Ensure we have the correct absolute path
+    const absolutePath = path.isAbsolute(filePath) 
+      ? filePath 
+      : path.join(__dirname, '../../', filePath);
+    
+    console.log('Attempting to parse PDF at:', absolutePath);
+    
+    if (!fs.existsSync(absolutePath)) {
+      throw new Error(`PDF file not found at: ${absolutePath}`);
+    }
+    
+    const dataBuffer = fs.readFileSync(absolutePath);
     const data = await pdfParse(dataBuffer);
     return data.text;
   }
   
   async parseWord(filePath) {
-    const result = await mammoth.extractRawText({ path: filePath });
+    // Ensure we have the correct absolute path
+    const absolutePath = path.isAbsolute(filePath) 
+      ? filePath 
+      : path.join(__dirname, '../../', filePath);
+    
+    console.log('Attempting to parse Word document at:', absolutePath);
+    
+    if (!fs.existsSync(absolutePath)) {
+      throw new Error(`Word document not found at: ${absolutePath}`);
+    }
+    
+    const result = await mammoth.extractRawText({ path: absolutePath });
     return result.value;
   }
   
